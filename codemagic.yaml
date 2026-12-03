@@ -22,7 +22,7 @@ workflows:
           keychain initialize
           CERT_KEY="/Users/builder/cert_key.pem"
           openssl genrsa -out "$CERT_KEY" 2048
-          app-store-connect fetch-signing-files "com.masroofati.app" \
+          app-store-connect fetch-signing-files "com.masroofati.app97" \
             --type IOS_APP_STORE \
             --create \
             --delete-stale-profiles \
