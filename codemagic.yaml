@@ -11,6 +11,7 @@ workflows:
     scripts:
       - name: Get Flutter packages and install Pods
         script: |
+          rm -f pubspec.lock
           flutter pub get
           cd ios
           pod install --repo-update || pod install
