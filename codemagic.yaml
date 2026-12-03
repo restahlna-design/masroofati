@@ -2,7 +2,6 @@ workflows:
   ios-release:
     name: Masroofati iOS App Store Release
     max_build_duration: 90
-    instance_type: mac_mini_m2
     integrations:
       app_store_connect: Ahlna Key
     environment:
