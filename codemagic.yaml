@@ -1,37 +1,48 @@
 workflows:
   ios-release:
-    name: Masroofati iOS Release
-    max_build_duration: 60
+    name: Masroofati iOS App Store Release
+    max_build_duration: 90
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: codemagic
+      app_store_connect: Ahlna Key
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.masroofati.app
       flutter: stable
       xcode: latest
       cocoapods: default
     scripts:
-      - name: Set up code signing settings on Xcode project
-        script: |
-          xcode-project use-profiles
-      - name: Get Flutter packages
+      - name: Get Flutter packages and install Pods
         script: |
           flutter pub get
-      - name: Install CocoaPods dependencies
+          cd ios
+          pod install --repo-update || pod install
+          cd ..
+      - name: Set up iOS code signing via Ahlna Key
         script: |
-          find . -name "Podfile" -execdir pod install \;
-      - name: Flutter analyze and test
+          set -e
+          keychain initialize
+          CERT_KEY="/Users/builder/cert_key.pem"
+          openssl genrsa -out "$CERT_KEY" 2048
+          app-store-connect fetch-signing-files "com.masroofati.app" \
+            --type IOS_APP_STORE \
+            --create \
+            --delete-stale-profiles \
+            --certificate-key="@file:$CERT_KEY" \
+            --p12-password "codemagic"
+          keychain add-certificates --certificate-password "codemagic" || keychain add-certificates || true
+          xcode-project use-profiles --export-options-plist="/Users/builder/export_options.plist"
+      - name: Run Flutter analyze and tests
         script: |
           flutter analyze
           flutter test
-      - name: Build IPA for App Store Connect
+      - name: Build signed IPA for App Store Connect
         script: |
+          set -eo pipefail
+          EXPORT_PLIST="/Users/builder/export_options.plist"
           flutter build ipa --release \
             --build-name=1.0.0 \
-            --build-number=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0) + 1)) \
-            --export-options-plist=/Users/builder/export_options.plist
+            --build-number=1 \
+            --export-options-plist="$EXPORT_PLIST"
+          ls -lah build/ios/ipa/*.ipa || true
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
